@@ -1,5 +1,6 @@
 # Google Drive 系統檔
 desktop.ini
+.DS_Store
 *.tmp
 ~$*
 
@@ -15,3 +16,4 @@ credentials.*
 # Node.js
 node_modules/
 package-lock.json
+.vercel

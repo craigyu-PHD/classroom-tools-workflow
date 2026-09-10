@@ -1,0 +1,11 @@
+{
+  "name": "codex-function-tree",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Codex Agent 功能互動樹狀圖",
+  "scripts": {
+    "dev": "python3 -m http.server 4173",
+    "check": "node -e \"const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); const m=html.match(/<script>([\\s\\S]*)<\\/script>/); new Function(m[1]); console.log('script syntax ok');\"",
+    "deploy": "vercel --prod"
+  }
+}

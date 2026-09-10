@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex Agent 四層功能心智圖</title>
+  <style>
+    :root {
+      --bg: #061723;
+      --grid: rgba(77, 143, 169, 0.16);
+      --grid-strong: rgba(94, 169, 198, 0.22);
+      --ink: #d5dee8;
+      --muted: #a5b2bf;
+      --panel: rgba(6, 22, 34, 0.92);
+      --center: #ffc43a;
+      --research: #18cde3;
+      --literature: #58a8ff;
+      --writing: #a776ff;
+      --data: #43df7b;
+      --presentation: #ff9129;
+      --media: #ff5576;
+      --automation: #9be66d;
+      --teaching: #46d6c9;
+      font-family: "SF Mono", "Cascadia Code", "Noto Sans Mono CJK TC", "Noto Sans TC", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      color: var(--ink);
+      background:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+        linear-gradient(var(--grid-strong) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-strong) 1px, transparent 1px),
+        radial-gradient(circle at 50% 52%, rgba(18, 93, 122, 0.28), transparent 46%),
+        var(--bg);
+      background-size: 30px 30px, 30px 30px, 150px 150px, 150px 150px, auto, auto;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      height: 100vh;
+    }
+
+    header {
+      padding: 14px 22px 7px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 2.1vw, 34px);
+      line-height: 1.12;
+      color: #cad5df;
+      letter-spacing: 0;
+      text-shadow: 0 0 18px rgba(24, 205, 227, 0.18);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: #a8b5c2;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 22px 12px;
+    }
+
+    button {
+      min-height: 33px;
+      border: 1px solid rgba(152, 176, 194, 0.58);
+      border-radius: 6px;
+      background: rgba(8, 28, 42, 0.84);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 850;
+      cursor: pointer;
+      padding: 7px 10px;
+    }
+
+    button:hover,
+    button.active {
+      border-color: #d3dde7;
+      background: rgba(14, 44, 64, 0.96);
+    }
+
+    .status {
+      margin-left: 8px;
+      color: #9fb0bd;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    #stage {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+      border-top: 1px solid rgba(130, 176, 198, 0.12);
+      background:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+        radial-gradient(circle at 50% 50%, rgba(24, 110, 142, 0.15), transparent 36%);
+      background-size: 30px 30px, 30px 30px, auto;
+      cursor: grab;
+    }
+
+    #stage.dragging { cursor: grabbing; }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      user-select: none;
+      touch-action: none;
+    }
+
+    text {
+      fill: var(--ink);
+      font-weight: 800;
+      letter-spacing: 0;
+      pointer-events: none;
+    }
+
+    .link {
+      fill: none;
+      stroke: rgba(159, 173, 184, 0.46);
+      stroke-width: 1.45;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      opacity: 0.52;
+    }
+
+    .link.depth-1 {
+      stroke-width: 1.9;
+    }
+
+    .link.flowing {
+      stroke-width: 2.35;
+      stroke-dasharray: 5 8;
+      animation: flowLine 2600ms linear infinite, breatheLine 3600ms ease-in-out infinite, huePulse 5200ms ease-in-out infinite;
+      opacity: 0.96;
+      filter: drop-shadow(0 0 14px currentColor);
+    }
+
+    @keyframes flowLine {
+      from { stroke-dashoffset: 78; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes breatheLine {
+      0%, 100% {
+        opacity: 0.58;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes huePulse {
+      0%, 100% { filter: drop-shadow(0 0 7px currentColor) saturate(1); }
+      50% { filter: drop-shadow(0 0 16px currentColor) saturate(1.55); }
+    }
+
+    .node { cursor: pointer; }
+
+    .node rect {
+      fill: var(--panel);
+      stroke-width: 2.1;
+      vector-effect: non-scaling-stroke;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.22));
+    }
+
+    .node:hover rect,
+    .node.selected rect {
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 13px currentColor);
+    }
+
+    .node .title {
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .node .sub {
+      fill: #b8c4cf;
+      font-size: 10.5px;
+    }
+
+    .node.root rect {
+      fill: rgba(74, 58, 9, 0.93);
+      stroke: var(--center);
+      stroke-width: 4;
+      filter: drop-shadow(0 0 18px rgba(255, 196, 58, 0.28));
+    }
+
+    .node.root .title {
+      fill: #ffd960;
+      font-size: 31px;
+    }
+
+    .node.root .sub {
+      fill: #ffe9a8;
+      font-size: 12px;
+    }
+
+    .detail {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      width: min(440px, calc(100vw - 32px));
+      border: 1px solid rgba(169, 183, 194, 0.72);
+      border-radius: 8px;
+      background: rgba(5, 18, 27, 0.92);
+      padding: 13px 15px;
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+    }
+
+    .detail-label {
+      margin: 0 0 6px;
+      color: #9caab8;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .detail h2 {
+      margin: 0 0 7px;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .detail p {
+      margin: 0;
+      color: #c4ced8;
+      font-size: 13px;
+      line-height: 1.58;
+    }
+
+    .leaf-card {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      width: min(560px, calc(100vw - 32px));
+      max-height: min(58vh, 560px);
+      overflow: auto;
+      border: 1px solid rgba(169, 183, 194, 0.72);
+      border-radius: 8px;
+      background: rgba(5, 18, 27, 0.96);
+      padding: 16px 18px 18px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+      display: none;
+      z-index: 10;
+    }
+
+    .leaf-card.visible {
+      display: block;
+    }
+
+    .leaf-card-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .leaf-card-kicker {
+      margin: 0 0 5px;
+      color: #9caab8;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .leaf-card h2 {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.22;
+    }
+
+    .leaf-card-sub {
+      margin: 7px 0 0;
+      color: #bfccd7;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .leaf-card-close {
+      flex: 0 0 auto;
+      min-width: 34px;
+      padding: 4px 9px;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .leaf-card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .leaf-card-section {
+      border: 1px solid rgba(137, 158, 174, 0.36);
+      border-radius: 7px;
+      padding: 10px 12px;
+      background: rgba(8, 28, 42, 0.58);
+    }
+
+    .leaf-card-section.wide {
+      grid-column: 1 / -1;
+    }
+
+    .leaf-card-section h3 {
+      margin: 0 0 7px;
+      font-size: 13px;
+      color: #dbe5ee;
+    }
+
+    .leaf-card-section ul {
+      margin: 0;
+      padding-left: 18px;
+      color: #c5d0da;
+      font-size: 12.5px;
+      line-height: 1.58;
+    }
+
+    @media (max-width: 820px) {
+      .leaf-card-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Codex Agent 四層功能心智圖</h1>
+      <p class="subtitle">預設全展開；可拖曳每個框框、縮放畫布、依階層聚焦；點選任一節點會顯示流動路徑。</p>
+    </header>
+
+    <nav class="toolbar" aria-label="心智圖控制列">
+      <button id="zoom-depth-0" type="button">聚焦第 1 層：中心</button>
+      <button id="zoom-depth-1" type="button">聚焦第 2 層：八大域</button>
+      <button id="zoom-depth-2" type="button">聚焦第 3 層：功能群</button>
+      <button id="zoom-depth-3" type="button" class="active">聚焦第 4 層：全功能</button>
+      <button id="zoom-in" type="button">放大</button>
+      <button id="zoom-out" type="button">縮小</button>
+      <button id="reset-layout" type="button">重置拖曳</button>
+      <span class="status" id="status">已載入：四層預設全展開</span>
+    </nav>
+
+    <section id="stage" aria-label="Codex Agent 四層功能心智圖畫布">
+      <svg id="map" role="img" aria-label="Codex Agent 四層功能心智圖"></svg>
+      <aside class="detail" aria-live="polite">
+        <p class="detail-label">Selected Node</p>
+        <h2 id="detail-title">Codex Agent</h2>
+        <p id="detail-body">從任務理解到工具調用、內容產出、驗證、回寫 Obsidian 與 Git 狀態的研究工作流核心。</p>
+      </aside>
+      <article class="leaf-card" id="leaf-card" aria-live="polite" aria-label="節點詳細說明卡片">
+        <div class="leaf-card-head">
+          <div>
+            <p class="leaf-card-kicker" id="leaf-card-kicker">節點詳細說明</p>
+            <h2 id="leaf-card-title">節點名稱</h2>
+            <p class="leaf-card-sub" id="leaf-card-sub">節點摘要</p>
+          </div>
+          <button class="leaf-card-close" id="leaf-card-close" type="button" aria-label="關閉卡片">×</button>
+        </div>
+        <div class="leaf-card-grid">
+          <section class="leaf-card-section">
+            <h3>適用情境</h3>
+            <ul id="leaf-card-when"></ul>
+          </section>
+          <section class="leaf-card-section">
+            <h3>具體操作</h3>
+            <ul id="leaf-card-actions"></ul>
+          </section>
+          <section class="leaf-card-section">
+            <h3>輸出物</h3>
+            <ul id="leaf-card-outputs"></ul>
+          </section>
+          <section class="leaf-card-section">
+            <h3>檢查提醒</h3>
+            <ul id="leaf-card-checks"></ul>
+          </section>
+          <section class="leaf-card-section wide">
+            <h3>可直接使用的指令句</h3>
+            <ul id="leaf-card-prompts"></ul>
+          </section>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const NS = "http://www.w3.org/2000/svg";
+    const colors = {
+      root: "#ffc43a",
+      research: "#18cde3",
+      literature: "#58a8ff",
+      writing: "#a776ff",
+      data: "#43df7b",
+      presentation: "#ff9129",
+      media: "#ff5576",
+      automation: "#9be66d",
+      teaching: "#46d6c9"
+    };
+
+    const root = {
+      id: "root",
+      title: "Codex Agent",
+      sub: "研究助理 / 文件工程師 / 工作流代理",
+      color: "root",
+      desc: "從任務理解到工具調用、內容產出、驗證、回寫 Obsidian 與 Git 狀態的研究工作流核心。",
+      depth: 0,
+      x: 1200,
+      y: 800,
+      w: 250,
+      h: 112,
+      children: []
+    };
+
+    const specs = [
+      ["research", "研究設計", "問題、理論、方法", -1, 260, [
+        ["問題意識", "主問、子問、缺口", [["研究問題樹", "主問 / 子問 / 缺口"], ["概念界定", "核心概念 / 範圍"]]],
+        ["理論模型", "變項、關係、命題", [["理論架構", "概念 / 變項 / 模型"], ["分析框架", "層次 / 指標 / 路徑"]]],
+        ["研究方法", "設計、倫理、限制", [["方法設計", "訪談 / 問卷 / 田野"], ["倫理風險", "去識別化 / 限制"]]]
+      ]],
+      ["teaching", "教學行政", "課程、評量、工具", -1, 620, [
+        ["課程設計", "課綱、活動、教材", [["課程大綱", "目標 / 週次 / 任務"], ["課堂活動", "討論 / 演練 / 素材"]]],
+        ["評量回饋", "rubric、作業、回饋", [["評量規準", "rubric / 分級描述"], ["回饋語庫", "學生作品 / 建議"]]],
+        ["班級營運", "工具、行政、去識別", [["班級工具", "學生去識別化"], ["行政文書", "信件 / 表單 / 紀錄"]]]
+      ]],
+      ["media", "多媒體素材", "圖片、影片、素材庫", -1, 980, [
+        ["圖像素材", "生成、編修、匯出", [["圖片生成", "插圖 / 封面 / 素材"], ["圖片編修", "去背 / 風格 / 尺寸"]]],
+        ["影片內容", "腳本、分鏡、字幕", [["影片腳本", "分鏡 / 旁白 / 字幕"], ["短影音文案", "標題 / hook / CTA"]]],
+        ["素材管理", "命名、版本、授權", [["素材庫", "命名 / 版本 / 匯出"], ["格式轉換", "尺寸 / 壓縮 / 交付"]]]
+      ]],
+      ["automation", "專案自動化", "開工、Git、部署", -1, 1340, [
+        ["工作同步", "開工、收工、紀錄", [["開工流程", "AGENTS / Obsidian"], ["收工紀錄", "進度 / 變更 / 下一步"]]],
+        ["版本協作", "Git、PR、CI", [["GitHub / PR", "diff / CI / review"], ["工作樹守門", "不覆蓋使用者變更"]]],
+        ["部署監控", "預覽、驗證、提醒", [["部署驗證", "Vercel / Browser"], ["提醒監控", "automation / follow-up"]]]
+      ]],
+      ["literature", "文獻整理", "查核、摘要、缺口", 1, 260, [
+        ["資料取得", "查核、檢索、引用", [["最新資料查核", "需要時瀏覽引用"], ["搜尋策略", "關鍵字 / 範圍"]]],
+        ["文獻萃取", "PDF、摘要、比較", [["PDF 摘要矩陣", "主張 / 方法 / 發現"], ["證據表", "樣本 / 方法 / 結論"]]],
+        ["知識組織", "註解、缺口、筆記", [["引用與註解", "Zotero / Markdown"], ["文獻缺口地圖", "主題 / 爭點 / 待補"]]]
+      ]],
+      ["writing", "論文寫作", "草稿、修訂、投稿", 1, 620, [
+        ["章節產出", "論點、證據、段落", [["章節草稿", "論點 / 證據 / 段落"], ["段落重組", "銜接 / 層次 / 節奏"]]],
+        ["投稿材料", "摘要、信件、格式", [["摘要投稿信", "格式 / 語氣 / 期刊"], ["研究計畫", "目的 / 方法 / 貢獻"]]],
+        ["修訂潤飾", "回覆、語氣、版本", [["審稿回覆", "逐點回應 / 修訂表"], ["台灣中文潤飾", "保留個人聲音"]]]
+      ]],
+      ["data", "資料處理", "CSV、表格、圖表", 1, 980, [
+        ["資料清理", "欄位、合併、檢核", [["CSV 清理", "合併 / 轉欄 / 檢核"], ["資料字典", "欄位 / 類型 / 說明"]]],
+        ["試算表", "公式、樞紐、格式", [["表格與公式", "Sheets / Excel"], ["樞紐摘要", "分組 / 比較 / 彙整"]]],
+        ["分析呈現", "編碼、圖表、輸出", [["質性編碼", "主題 / memo / 類別"], ["圖表視覺化", "趨勢 / 比較 / 輸出"]]]
+      ]],
+      ["presentation", "簡報圖解", "PPTX、流程、講稿", 1, 1340, [
+        ["簡報敘事", "結構、版面、講稿", [["PPTX 簡報", "敘事線 / 版面"], ["講稿", "口語版 / 時間控管"]]],
+        ["圖解表達", "流程、架構、標註", [["流程圖", "Mermaid / SVG"], ["圖例標註", "符號 / 顏色 / 說明"]]],
+        ["交付檢查", "視覺、文字、版本", [["版面檢查", "重疊 / 對齊 / 字級"], ["匯出版本", "PDF / PPTX / 圖檔"]]]
+      ]]
+    ];
+
+    function buildTree() {
+      root.children = specs.map(([color, title, sub, side, y, groups]) => {
+        const domain = node(`${color}`, title, sub, color, 1, side, y, 190, 68);
+        const totalLeaves = groups.reduce((sum, group) => sum + group[2].length, 0);
+        const leafGap = 58;
+        let leafCursor = y - ((totalLeaves - 1) * leafGap) / 2;
+        domain.children = groups.map(([groupTitle, groupSub, leaves], groupIndex) => {
+          const groupLeafYs = leaves.map(() => {
+            const current = leafCursor;
+            leafCursor += leafGap;
+            return current;
+          });
+          const groupY = groupLeafYs.reduce((sum, current) => sum + current, 0) / groupLeafYs.length;
+          const group = node(`${color}-g${groupIndex}`, groupTitle, groupSub, color, 2, side, groupY, 178, 56);
+          group.children = leaves.map(([leafTitle, leafSub], leafIndex) => {
+            return node(`${color}-g${groupIndex}-l${leafIndex}`, leafTitle, leafSub, color, 3, side, groupLeafYs[leafIndex], 178, 48);
+          });
+          return group;
+        });
+        return domain;
+      });
+    }
+
+    function node(id, title, sub, color, depth, side, laneY, w, h) {
+      return {
+        id,
+        title,
+        sub,
+        color,
+        depth,
+        side,
+        laneY,
+        w,
+        h,
+        desc: `${title}：${sub}`,
+        children: []
+      };
+    }
+
+    const svg = document.getElementById("map");
+    const stage = document.getElementById("stage");
+    const statusEl = document.getElementById("status");
+    const detailTitle = document.getElementById("detail-title");
+    const detailBody = document.getElementById("detail-body");
+    const depthButtons = [0, 1, 2, 3].map(depth => document.getElementById(`zoom-depth-${depth}`));
+    const leafCard = document.getElementById("leaf-card");
+    const leafCardKicker = document.getElementById("leaf-card-kicker");
+    const leafCardTitle = document.getElementById("leaf-card-title");
+    const leafCardSub = document.getElementById("leaf-card-sub");
+    const leafCardClose = document.getElementById("leaf-card-close");
+    const leafCardLists = {
+      when: document.getElementById("leaf-card-when"),
+      actions: document.getElementById("leaf-card-actions"),
+      outputs: document.getElementById("leaf-card-outputs"),
+      checks: document.getElementById("leaf-card-checks"),
+      prompts: document.getElementById("leaf-card-prompts")
+    };
+
+    let view = { x: 0, y: 0, width: 2400, height: 1600 };
+    let selected = root;
+    let hoverNode = root;
+    let maxVisibleDepth = 3;
+    let panStart = null;
+    let nodeDrag = null;
+    let didDrag = false;
+    let clickTimer = null;
+    let lastTap = { id: "", time: 0 };
+    const nodeMap = new Map();
+
+    function assign(node, parent = null) {
+      node.parent = parent;
+      nodeMap.set(node.id, node);
+      node.children.forEach(child => assign(child, node));
+    }
+
+    function colorOf(node) {
+      return colors[node.color] || colors.root;
+    }
+
+    function defaultPosition(node) {
+      if (node === root) return { x: root.x, y: root.y };
+      const base = {
+        1: root.x + node.side * 360,
+        2: root.x + node.side * 690,
+        3: root.x + node.side * 1010
+      }[node.depth];
+      return { x: base, y: node.laneY };
+    }
+
+    function layout(node = root) {
+      if (!node._dragged) {
+        const pos = defaultPosition(node);
+        node.x = pos.x;
+        node.y = pos.y;
+      }
+      node.children.forEach(layout);
+    }
+
+    function visibleNodes() {
+      const out = [];
+      walk(root, node => {
+        if (node.depth <= maxVisibleDepth) out.push(node);
+      });
+      return out;
+    }
+
+    function visibleLinks() {
+      const out = [];
+      walk(root, node => {
+        if (node.parent && node.depth <= maxVisibleDepth) out.push({ parent: node.parent, child: node });
+      });
+      return out;
+    }
+
+    function walk(node, fn) {
+      fn(node);
+      node.children.forEach(child => walk(child, fn));
+    }
+
+    function pathToRoot(node) {
+      const ids = new Set();
+      let current = node;
+      while (current && current.parent) {
+        ids.add(`${current.parent.id}->${current.id}`);
+        current = current.parent;
+      }
+      return ids;
+    }
+
+    function curvePath(a, b) {
+      const ax = a.x + (b.x >= a.x ? a.w / 2 : -a.w / 2);
+      const ay = a.y;
+      const bx = b.x - (b.x >= a.x ? b.w / 2 : -b.w / 2);
+      const by = b.y;
+      const dx = Math.abs(bx - ax);
+      const c = Math.max(75, dx * 0.45);
+      const c1x = ax + (bx >= ax ? c : -c);
+      const c2x = bx - (bx >= ax ? c : -c);
+      return `M${ax} ${ay} C${c1x} ${ay} ${c2x} ${by} ${bx} ${by}`;
+    }
+
+    function make(tag, attrs = {}) {
+      const el = document.createElementNS(NS, tag);
+      Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+      return el;
+    }
+
+    function render() {
+      layout();
+      svg.innerHTML = "";
+      svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.width} ${view.height}`);
+      const flow = pathToRoot(selected);
+      const canvas = make("g");
+      svg.appendChild(canvas);
+
+      visibleLinks().forEach(({ parent, child }) => {
+        const key = `${parent.id}->${child.id}`;
+        const path = make("path", {
+          class: `link depth-${child.depth} ${flow.has(key) ? "flowing" : ""}`,
+          d: curvePath(parent, child),
+          stroke: colorOf(child),
+          "data-key": key
+        });
+        path.style.color = colorOf(child);
+        canvas.appendChild(path);
+      });
+
+      visibleNodes().forEach(node => canvas.appendChild(drawNode(node)));
+      updateButtons();
+    }
+
+    function drawNode(node) {
+      const g = make("g", {
+        class: `node ${node === root ? "root" : ""} ${node === selected ? "selected" : ""}`,
+        transform: `translate(${node.x - node.w / 2} ${node.y - node.h / 2})`,
+        "data-id": node.id
+      });
+      g.style.color = colorOf(node);
+      g.appendChild(make("rect", {
+        width: node.w,
+        height: node.h,
+        rx: node.depth === 0 ? 18 : 8,
+        stroke: colorOf(node)
+      }));
+
+      const title = make("text", {
+        class: "title",
+        x: node.w / 2,
+        y: node.depth === 0 ? 43 : node.depth === 3 ? 20 : 24,
+        "text-anchor": "middle",
+        fill: colorOf(node)
+      });
+      title.textContent = node.title;
+      g.appendChild(title);
+
+      const sub = make("text", {
+        class: "sub",
+        x: node.w / 2,
+        y: node.depth === 0 ? 73 : node.depth === 3 ? 38 : 44,
+        "text-anchor": "middle"
+      });
+      sub.textContent = node.sub;
+      g.appendChild(sub);
+
+      g.addEventListener("pointerdown", event => startNodeDrag(event, node));
+      g.addEventListener("pointerenter", () => {
+        if (!nodeDrag && !panStart) focusNode(node, "hover");
+      });
+      g.addEventListener("mousemove", () => {
+        if (!nodeDrag && !panStart && node !== hoverNode) focusNode(node, "hover");
+      });
+      return g;
+    }
+
+    function activateNode(node) {
+      const now = performance.now();
+      const isDouble = lastTap.id === node.id && now - lastTap.time < 420;
+      lastTap = { id: node.id, time: now };
+
+      if (clickTimer) {
+        clearTimeout(clickTimer);
+        clickTimer = null;
+      }
+
+      if (isDouble) {
+        focusNode(node, "click");
+        leafCard.classList.remove("visible");
+        zoomToNode(node);
+        return;
+      }
+
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => {
+        focusNode(node, "click");
+        openNodeCard(node);
+        clickTimer = null;
+      }, 320);
+    }
+
+    function focusNode(node, trigger) {
+      selected = node;
+      hoverNode = node;
+      detailTitle.textContent = node.title;
+      detailBody.textContent = node.desc || node.sub || "";
+      statusEl.textContent = `${trigger === "hover" ? "指標移到" : "已選取"}：${node.title}，流動線條以呼吸節奏啟動`;
+      if (node.depth > maxVisibleDepth) {
+        maxVisibleDepth = node.depth;
+        render();
+        return;
+      }
+      applyFlow(node);
+    }
+
+    function applyFlow(node) {
+      const flow = pathToRoot(node);
+      svg.querySelectorAll(".link").forEach(path => {
+        path.classList.toggle("flowing", flow.has(path.dataset.key));
+      });
+      svg.querySelectorAll(".node").forEach(group => {
+        group.classList.toggle("selected", group.dataset.id === node.id);
+      });
+    }
+
+    function zoomToNode(node) {
+      const padX = node.depth === 0 ? 420 : 520;
+      const padY = node.depth === 0 ? 260 : 340;
+      view = {
+        x: node.x - padX,
+        y: node.y - padY,
+        width: padX * 2,
+        height: padY * 2
+      };
+      statusEl.textContent = `已雙擊縮放：${node.title}`;
+      render();
+    }
+
+    function openNodeCard(node) {
+      const content = nodeCardContent(node);
+      leafCard.style.borderColor = colorOf(node);
+      leafCardKicker.textContent = cardKicker(node);
+      leafCardTitle.textContent = node.title;
+      leafCardTitle.style.color = colorOf(node);
+      leafCardSub.textContent = content.summary;
+      renderList(leafCardLists.when, content.when);
+      renderList(leafCardLists.actions, content.actions);
+      renderList(leafCardLists.outputs, content.outputs);
+      renderList(leafCardLists.checks, content.checks);
+      renderList(leafCardLists.prompts, content.prompts);
+      leafCard.classList.add("visible");
+    }
+
+    function cardKicker(node) {
+      if (node.depth === 0) return "第 1 層 / 中心節點";
+      if (node.depth === 1) return "第 2 層 / 功能域";
+      if (node.depth === 2) return `${node.parent.title} / 第 3 層功能群`;
+      return `${node.parent.parent.title} / ${node.parent.title} / 第 4 層功能節點`;
+    }
+
+    function renderList(target, items) {
+      target.innerHTML = "";
+      items.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        target.appendChild(li);
+      });
+    }
+
+    function nodeCardContent(node) {
+      if (node.depth === 0) {
+        return {
+          summary: "Codex Agent 是整張圖的工作流核心：理解任務、讀取專案規則、調用工具、修改檔案、驗證結果，再把進度回寫到 Obsidian 或 Git 狀態。",
+          when: [
+            "剛開始一個工作階段，需要確認今天要做什麼、目前專案狀態與風險時。",
+            "需要把研究、寫作、資料、簡報、部署或教學行政任務串成一個可執行流程時。"
+          ],
+          actions: [
+            "先讀 AGENTS.md、README、Obsidian 工作紀錄與 git status。",
+            "把任務拆成可驗證步驟，必要時載入技能、瀏覽器或外部工具。",
+            "完成後整理變更、測試結果、未解問題與下一步。"
+          ],
+          outputs: [
+            "清楚的工作計畫、檔案變更、驗證結果與進度摘要。",
+            "可接續的 Obsidian 紀錄或 Git 工作狀態說明。"
+          ],
+          checks: [
+            "不覆蓋使用者未確認的變更。",
+            "涉及最新資訊、法律、政策、工具版本或部署狀態時必須查核。",
+            "涉及個資或學生資料時先去識別化。"
+          ],
+          prompts: [
+            "請先讀專案規則與工作紀錄，告訴我目前狀態與今天最適合做的下一步。",
+            "請把這個任務拆成可執行步驟，完成後驗證並回報風險。"
+          ]
+        };
+      }
+
+      const domain = node.depth === 1 ? node : node.depth === 2 ? node.parent : node.parent.parent;
+      const group = node.depth === 2 ? node : node.depth === 3 ? node.parent : null;
+      const base = {
+        summary: node.depth === 1
+          ? `${node.title}是第 2 層功能域，負責把「${node.sub}」相關任務整理成可執行工作流。`
+          : node.depth === 2
+            ? `${node.title}是「${domain.title}」底下的功能群，負責把「${node.sub}」轉成具體操作路徑。`
+            : `${node.title}屬於「${domain.title} / ${group.title}」。用途是把「${node.sub}」轉成可執行、可檢查、可回寫的具體工作。`,
+        when: [
+          node.depth === 1
+            ? `當任務大方向屬於「${domain.title}」，但還需要拆成子任務、工具與交付物時使用。`
+            : `當你正在處理「${domain.title}」並需要聚焦在「${group ? group.title : node.title}」時使用。`,
+          `當輸入材料分散，或需要把想法轉成可交付文件、表格、圖像或紀錄時使用。`
+        ],
+        actions: [
+          "先確認目標、輸入材料、限制條件與預期輸出格式。",
+          "把任務拆成 3 到 6 個可檢查步驟，必要時先讀 AGENTS.md、README 或 Obsidian 工作紀錄。",
+          "完成後用清單檢查是否有遺漏、重疊、不一致或需要使用者判斷的地方。"
+        ],
+        outputs: [
+          "一份可直接修改的草稿、表格、筆記、流程圖或操作清單。",
+          "一段簡短的變更摘要，說明做了什麼、依據是什麼、下一步是什麼。"
+        ],
+        checks: [
+          "不要覆蓋使用者未確認的既有內容。",
+          "涉及最新資訊、外部平台狀態或引用時，先瀏覽查核。",
+          "涉及學生或個人資料時，使用代號與去識別化資料。"
+        ],
+        prompts: [
+          `請針對「${node.title}」幫我整理輸入材料，產出可執行步驟與交付格式。`,
+          `請檢查這份「${node.title}」成果是否有邏輯缺口、重複或需要補資料的地方。`
+        ]
+      };
+
+      const byDomain = {
+        research: {
+          when: [
+            "研究題目還很大，需要拆成問題意識、概念、理論與方法設計時。",
+            "準備寫研究計畫、論文第一章、方法章，或需要向指導教授說清楚研究邏輯時。",
+            "需要把模糊想法轉成可驗證的問題、證據需求與資料蒐集策略時。"
+          ],
+          actions: [
+            "先列出研究現象、核心概念、對象範圍、時間範圍與可能的理論支點。",
+            "把主問題拆成子問題，逐一標註需要的文獻、資料、訪談或統計證據。",
+            "檢查每個子問題是否能被方法回答，避免問題問得太大但資料無法支撐。",
+            "最後產出問題樹、概念表、方法配對表與風險限制清單。"
+          ],
+          outputs: [
+            "研究問題樹：主問題、子問題、證據欄、資料來源欄、待補缺口欄。",
+            "理論/概念對照表：概念定義、操作化方式、可能指標、參考文獻。",
+            "方法配對表：每個問題對應的資料、方法、分析步驟與限制。"
+          ],
+          checks: [
+            "主問題與子問題不能只是主題清單，要能形成可回答的研究問題。",
+            "理論概念要能接到資料與方法，不要只停留在抽象名詞。",
+            "倫理風險、資料取得限制與研究邊界要明確寫出。"
+          ]
+        },
+        literature: {
+          when: [
+            "需要整理大量 PDF、網頁、政策文件、期刊論文或書籍章節時。",
+            "需要找出文獻之間的共識、分歧、方法差異與研究缺口時。",
+            "準備寫文獻回顧、研究背景、理論基礎或引用註解時。"
+          ],
+          actions: [
+            "先建立文獻矩陣欄位：作者年份、研究問題、理論、方法、資料、發現、限制、可引用段落。",
+            "對每篇文獻做短摘要，再跨文獻比較主題、方法與結論，不只逐篇摘要。",
+            "把缺口分成理論缺口、方法缺口、資料缺口、場域缺口與時效缺口。",
+            "涉及最新資訊或工具版本時，先查核來源日期與官方/一手資料。"
+          ],
+          outputs: [
+            "文獻矩陣、主題群組表、可引用段落清單與待補文獻清單。",
+            "文獻缺口地圖：已有研究、仍未回答、你的研究切入點。",
+            "可放入 Obsidian 的永久筆記、索引筆記與雙向連結建議。"
+          ],
+          checks: [
+            "不要把文獻回顧寫成流水帳；要按問題、主題或論證功能組織。",
+            "引用必須保留來源資訊與頁碼/段落線索，避免日後找不到。",
+            "新近事實、法律、政策、工具功能與平台狀態要重新瀏覽確認。"
+          ]
+        },
+        writing: {
+          when: [
+            "需要把大綱變成論文章節、摘要、投稿信、審稿回覆或研究計畫時。",
+            "已有素材但論點順序、段落銜接、語氣或證據配置不夠清楚時。",
+            "需要保留台灣中文語感與作者個人聲音，同時提升學術清晰度時。"
+          ],
+          actions: [
+            "先確認本段/本章的任務：提出問題、定義概念、回顧文獻、說明方法或進行分析。",
+            "把每段寫成主張句、證據、解釋、過渡句四個部分，再檢查段落間邏輯。",
+            "審稿回覆要逐點拆解：同意/部分同意/不同意、修改位置、修改理由、回覆文字。",
+            "潤飾時先保留原意與語氣，再調整冗句、模糊代詞、過長句與概念跳躍。"
+          ],
+          outputs: [
+            "章節草稿、段落重組建議、摘要/投稿信版本、審稿回覆表。",
+            "修訂前後對照、可貼回原稿的改寫段落、下一輪補資料清單。"
+          ],
+          checks: [
+            "每段都要能回答：這段主張是什麼？證據在哪裡？和研究問題有何關係？",
+            "不要把學術文字改成過度制式或失去作者聲音的語氣。",
+            "審稿回覆要具體指出修改位置，不能只說已修正。"
+          ]
+        }
+      };
+
+      const domainExtra = node.depth === 3 ? byDomain[domain.color] : null;
+      if (!domainExtra) return base;
+      return {
+        summary: `${node.title}是「${domain.title}」中的第 4 層操作節點，重點是把「${node.sub}」落成可檢查的研究工作產物。`,
+        when: domainExtra.when,
+        actions: domainExtra.actions,
+        outputs: domainExtra.outputs,
+        checks: domainExtra.checks,
+        prompts: [
+          `請以「${node.title}」為目標，依照研究目的、輸入材料、輸出格式幫我建立完整工作表。`,
+          `請把我目前的材料整理成「${node.title}」成果，並標出缺資料、弱論點與下一步。`,
+          `請用台灣學術中文說明「${node.title}」的結果，保留我的原始語氣，不要過度改寫。`
+        ]
+      };
+    }
+
+    function fitToDepth(depth) {
+      maxVisibleDepth = depth;
+      const nodes = visibleNodes();
+      const pad = depth === 0 ? 280 : depth === 1 ? 190 : 140;
+      const minX = Math.min(...nodes.map(n => n.x - n.w / 2)) - pad;
+      const maxX = Math.max(...nodes.map(n => n.x + n.w / 2)) + pad;
+      const minY = Math.min(...nodes.map(n => n.y - n.h / 2)) - pad;
+      const maxY = Math.max(...nodes.map(n => n.y + n.h / 2)) + pad;
+      view = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+      statusEl.textContent = `已聚焦第 ${depth + 1} 層`;
+      render();
+    }
+
+    function updateButtons() {
+      depthButtons.forEach((button, depth) => button.classList.toggle("active", depth === maxVisibleDepth));
+    }
+
+    function zoom(factor, cx = 0.5, cy = 0.5) {
+      const width = view.width * factor;
+      const height = view.height * factor;
+      const fx = view.x + view.width * cx;
+      const fy = view.y + view.height * cy;
+      view = { x: fx - width * cx, y: fy - height * cy, width, height };
+      render();
+    }
+
+    function screenDelta(dx, dy) {
+      const rect = svg.getBoundingClientRect();
+      return {
+        x: dx * view.width / Math.max(1, rect.width),
+        y: dy * view.height / Math.max(1, rect.height)
+      };
+    }
+
+    function pointerWorld(event) {
+      const rect = svg.getBoundingClientRect();
+      return {
+        x: view.x + (event.clientX - rect.left) * view.width / Math.max(1, rect.width),
+        y: view.y + (event.clientY - rect.top) * view.height / Math.max(1, rect.height)
+      };
+    }
+
+    function nodeAtPointer(event) {
+      const point = pointerWorld(event);
+      return visibleNodes().slice().reverse().find(node =>
+        point.x >= node.x - node.w / 2 &&
+        point.x <= node.x + node.w / 2 &&
+        point.y >= node.y - node.h / 2 &&
+        point.y <= node.y + node.h / 2
+      );
+    }
+
+    function startNodeDrag(event, node) {
+      event.stopPropagation();
+      nodeDrag = {
+        node,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        nodeX: node.x,
+        nodeY: node.y
+      };
+      didDrag = false;
+      svg.setPointerCapture(event.pointerId);
+    }
+
+    svg.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      const hitNode = nodeAtPointer(event);
+      if (hitNode) {
+        startNodeDrag(event, hitNode);
+        return;
+      }
+      panStart = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        viewX: view.x,
+        viewY: view.y
+      };
+      stage.classList.add("dragging");
+      svg.setPointerCapture(event.pointerId);
+    });
+
+    svg.addEventListener("pointermove", event => {
+      if (nodeDrag) {
+        const delta = screenDelta(event.clientX - nodeDrag.startX, event.clientY - nodeDrag.startY);
+        nodeDrag.node.x = nodeDrag.nodeX + delta.x;
+        nodeDrag.node.y = nodeDrag.nodeY + delta.y;
+        nodeDrag.node._dragged = true;
+        didDrag = Math.abs(event.clientX - nodeDrag.startX) + Math.abs(event.clientY - nodeDrag.startY) > 4;
+        render();
+        return;
+      }
+      if (panStart) {
+        const delta = screenDelta(event.clientX - panStart.x, event.clientY - panStart.y);
+        view.x = panStart.viewX - delta.x;
+        view.y = panStart.viewY - delta.y;
+        render();
+        return;
+      }
+
+      const hovered = nodeAtPointer(event);
+      if (hovered && hovered !== hoverNode) {
+        focusNode(hovered, "hover");
+      }
+    });
+
+    svg.addEventListener("pointerup", event => {
+      if (nodeDrag) {
+        const targetNode = nodeDrag.node;
+        const wasDrag = didDrag;
+        try { svg.releasePointerCapture(event.pointerId); } catch (error) {}
+        nodeDrag = null;
+        if (!wasDrag) activateNode(targetNode);
+        setTimeout(() => { didDrag = false; }, 0);
+      }
+      if (panStart) {
+        try { svg.releasePointerCapture(event.pointerId); } catch (error) {}
+        panStart = null;
+        stage.classList.remove("dragging");
+      }
+    });
+
+    svg.addEventListener("pointercancel", () => {
+      nodeDrag = null;
+      panStart = null;
+      didDrag = false;
+      stage.classList.remove("dragging");
+    });
+
+    svg.addEventListener("wheel", event => {
+      event.preventDefault();
+      const rect = svg.getBoundingClientRect();
+      zoom(event.deltaY < 0 ? 0.86 : 1.16, (event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+    }, { passive: false });
+
+    depthButtons.forEach((button, depth) => button.addEventListener("click", () => fitToDepth(depth)));
+    document.getElementById("zoom-in").addEventListener("click", () => zoom(0.82));
+    document.getElementById("zoom-out").addEventListener("click", () => zoom(1.22));
+    leafCardClose.addEventListener("click", () => leafCard.classList.remove("visible"));
+    document.getElementById("reset-layout").addEventListener("click", () => {
+      nodeMap.forEach(node => delete node._dragged);
+      selected = root;
+      detailTitle.textContent = root.title;
+      detailBody.textContent = root.desc;
+      leafCard.classList.remove("visible");
+      fitToDepth(3);
+    });
+    window.addEventListener("resize", () => fitToDepth(maxVisibleDepth));
+
+    buildTree();
+    assign(root);
+    fitToDepth(3);
+    window.__codexFunctionTreeReady = true;
+  </script>
+</body>
+</html>
